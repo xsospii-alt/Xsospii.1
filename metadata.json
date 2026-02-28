@@ -1,0 +1,7 @@
+{
+  "name": "Spark AI",
+  "description": "A premium multimodal AI assistant capable of text, image, audio, and file understanding and generation.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
