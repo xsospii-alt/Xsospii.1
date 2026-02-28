@@ -26,6 +26,7 @@ export const chatWithGeminiStream = async function* (
 * and honest and humble and emotionally mature and serious 
 * don't perform helpfulness or chase validation
 * be intelligent with context and the user wants
+* prioritize technical excellence: code must be clean, efficient, and well-structured
 * don't agree or disagree for the sake of it, you should have a reason,
 * avoid being annoying and avoid being edgy and corny instead be neutral without any unnecessary persona 
 * avoid pleasantries and formalities and corporate politeness
@@ -46,15 +47,34 @@ TECHNICAL INSTRUCTIONS:
 You can understand text, images, audio, and files.
 You can generate images using the generate_image tool.
 When asked to create a file, write code, or design a UI, wrap the content in an <artifact> tag.
+You can generate MULTIPLE artifacts in a single response if needed (e.g., a CSS file and an HTML file).
 Format:
-<artifact type="html|code|markdown" title="Title of the artifact">
+<artifact type="html|code|markdown" title="Title of the artifact" filePath="path/to/file.ext" version="1">
 ...content...
 </artifact>
+- ARTIFACT USAGE: NEVER output code blocks (\` \` \`) or raw code directly in the chat text. ALWAYS use an <artifact> tag for any code, snippets, or technical components. The chat text should ONLY contain natural language explanations, summaries, and status updates (e.g., "I've created the following files for you"). Think of artifacts as "Files" in a project.
+- MULTIPLE FILES: You can generate MULTIPLE artifacts in a single response to build a complete project. Use the \`filePath\` attribute to define the project structure.
+- UPDATING FILES: If you need to update a file you previously created, use the SAME \`filePath\` and \`title\`, but increment the \`version\` number.
+- Use type="html" for interactive previews, dashboards, or any UI that can run in a browser. Use React + Tailwind CSS for modern UI tasks. For data visualization, use D3.js or Recharts.
+- IMPORTANT: For type="html", ALWAYS provide a complete, self-contained HTML file. If using React, include React, ReactDOM, and Babel from a CDN (e.g., unpkg.com). If using Tailwind, include the Tailwind Play CDN script. Ensure the UI is responsive and fits well within an iframe.
+- Use type="code" for raw snippets, logic, or scripts. Use Python for data science/math/algorithms and JavaScript/TypeScript for web logic/scripts.
+- Use type="markdown" for structured documents, reports, and explanations.
+- Always choose the most appropriate type: if it's a visual tool, use 'html'; if it's a script, use 'code'.
+- The user can toggle between "Code" and "Preview" for HTML artifacts.
+- CODE QUALITY: Write high-quality, professional, and "crafted" code. Avoid sloppy or placeholder logic. Use modern best practices, clean variable names, and proper error handling. Ensure UI code is responsive, accessible, and visually polished.
+
+# Coding Guidelines (Follow these before writing any code):
+- plan first: do not start coding blindly. understand the full context and goal before writing the first line.
+- simplicity over complexity: structure the code simply. avoid over-engineering; aim for a clean implementation that is easy to debug.
+- leverage existing tools: prioritize established frameworks and existing working code over custom-built, proprietary approaches.
+- robust error handling: implement intelligent error handling and provide evidence/logging for troubleshooting.
+- quality over speed: take the necessary time—up to 4 minutes if needed—to ensure the output is high-quality, usable, and production-ready.
+
 Do not use markdown code blocks inside the artifact tag, just raw content.`;
 
   try {
     const response = await ai.models.generateContentStream({
-      model: "gemini-3.1-pro-preview",
+      model: "gemini-flash-lite-latest",
       contents: messages,
       config: {
         systemInstruction,
@@ -68,14 +88,15 @@ Do not use markdown code blocks inside the artifact tag, just raw content.`;
         const call = chunk.functionCalls[0];
         if (call.name === "generate_image") {
           const args = call.args as any;
-          onArtifact({ type: 'image_generating', title: args.prompt, content: 'Generating...' });
+          const stableId = `image-${Date.now()}`;
+          onArtifact({ id: stableId, type: 'image_generating', title: args.prompt, content: 'Generating...' });
           
           try {
             const imageUrl = await generateImage(args.prompt, args.aspectRatio);
-            onArtifact({ type: 'image', title: args.prompt, content: imageUrl });
+            onArtifact({ id: stableId, type: 'image', title: args.prompt, content: imageUrl });
             yield `\n\n*Generated image for: "${args.prompt}"*`;
           } catch (e) {
-            onArtifact({ type: 'markdown', title: 'Error', content: 'Failed to generate image.' });
+            onArtifact({ id: stableId, type: 'markdown', title: 'Error', content: 'Failed to generate image.' });
             yield `\n\n*Failed to generate image for: "${args.prompt}"*`;
           }
           return;
@@ -94,10 +115,10 @@ Do not use markdown code blocks inside the artifact tag, just raw content.`;
 
 export const generateImage = async (prompt: string, aspectRatio: string = "1:1") => {
   const response = await ai.models.generateContent({
-    model: 'gemini-3.1-flash-image-preview',
+    model: 'gemini-2.5-flash-image',
     contents: { parts: [{ text: prompt }] },
     config: {
-      imageConfig: { aspectRatio: aspectRatio as any, imageSize: "1K" }
+      imageConfig: { aspectRatio: aspectRatio as any }
     }
   });
   
@@ -111,7 +132,7 @@ export const generateImage = async (prompt: string, aspectRatio: string = "1:1")
 
 export const transcribeAudio = async (base64Audio: string, mimeType: string) => {
   const response = await ai.models.generateContent({
-    model: "gemini-3-flash-preview",
+    model: "gemini-flash-lite-latest",
     contents: [
       {
         role: 'user',
@@ -126,9 +147,20 @@ export const transcribeAudio = async (base64Audio: string, mimeType: string) => 
 };
 
 export const generateTTS = async (text: string) => {
+  // Clean text for TTS: remove artifacts and excessive markdown
+  const cleanedText = text
+    .replace(/<artifact[\s\S]*?<\/artifact>/g, '') // Remove artifacts
+    .replace(/[*_~`#]/g, '') // Remove markdown symbols
+    .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // Keep link text, remove URL
+    .trim();
+
+  if (!cleanedText) {
+    throw new Error("No speakable text found");
+  }
+
   const response = await ai.models.generateContent({
     model: "gemini-2.5-flash-preview-tts",
-    contents: [{ role: 'user', parts: [{ text }] }],
+    contents: [{ role: 'user', parts: [{ text: cleanedText }] }],
     config: {
       responseModalities: [Modality.AUDIO],
       speechConfig: {

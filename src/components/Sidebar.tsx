@@ -1,5 +1,5 @@
-import { Plus, MessageSquare, Settings, Zap, X } from 'lucide-react';
-import { Chat } from '../types';
+import { Plus, MessageSquare, Settings, Zap, X, Clock, Layout, Code, Image as ImageIcon, FileText } from 'lucide-react';
+import { Chat, Artifact } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface SidebarProps {
@@ -12,52 +12,109 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ chats, currentChatId, onSelectChat, onNewChat, isOpen, onClose }: SidebarProps) {
+  const currentChat = chats.find(c => c.id === currentChatId);
+  
+  // Extract all artifacts from all messages in the current chat
+  const artifacts: Artifact[] = currentChat?.messages
+    .flatMap(m => m.artifacts || []) || [];
+
+  // Remove duplicate artifacts by ID (in case of streaming updates)
+  const uniqueArtifacts = Array.from(new Map(artifacts.map(a => [a.id, a])).values());
+
+  const getArtifactIcon = (type: string) => {
+    switch (type) {
+      case 'code': return <Code size={12} />;
+      case 'image': return <ImageIcon size={12} />;
+      case 'html': return <Layout size={12} />;
+      default: return <FileText size={12} />;
+    }
+  };
+
   const sidebarContent = (
-    <div className="w-72 bg-brand-surface text-brand-gray flex flex-col h-full border-r border-brand-border shadow-2xl md:shadow-none">
-      <div className="p-4 flex items-center justify-between text-brand-light font-semibold text-xl tracking-tight">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-brand-light text-brand-dark rounded-lg flex items-center justify-center">
-            <Zap size={20} className="fill-brand-dark" />
+    <div className="w-64 bg-brand-surface text-brand-muted flex flex-col h-full border-r border-brand-border/30">
+      <div className="p-5 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 bg-brand-accent text-brand-dark rounded-lg flex items-center justify-center shadow-lg shadow-brand-accent/5">
+            <Zap size={16} className="fill-brand-dark" />
           </div>
-          Spark AI
+          <span className="text-brand-accent font-bold text-base tracking-tight">Spark</span>
         </div>
-        <button onClick={onClose} className="md:hidden p-2 text-brand-gray hover:text-brand-light">
-          <X size={20} />
+        <button onClick={onClose} className="md:hidden p-1.5 text-brand-muted hover:text-brand-accent transition-colors">
+          <X size={18} />
         </button>
       </div>
       
-      <div className="p-3">
+      <div className="px-4 mb-4">
         <button 
           onClick={() => { onNewChat(); onClose(); }}
-          className="w-full flex items-center gap-2 bg-brand-dark hover:bg-brand-border text-brand-light px-4 py-3 rounded-2xl transition-colors font-medium text-sm shadow-sm"
+          className="w-full flex items-center justify-center gap-2 bg-brand-accent text-brand-dark px-4 py-2.5 rounded-lg transition-all font-bold text-xs hover:opacity-90 active:scale-[0.98] shadow-lg shadow-brand-accent/5"
         >
-          <Plus size={18} />
-          New Chat
+          <Plus size={14} />
+          New Thread
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1">
-        <div className="text-xs font-semibold text-brand-gray uppercase tracking-wider mb-3 px-2 opacity-50">Recent</div>
-        {chats.map(chat => (
-          <button
-            key={chat.id}
-            onClick={() => { onSelectChat(chat.id); onClose(); }}
-            className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm text-left transition-all ${
-              currentChatId === chat.id 
-                ? 'bg-brand-dark text-brand-light ring-1 ring-brand-border' 
-                : 'hover:bg-brand-dark/50 text-brand-gray hover:text-brand-light'
-            }`}
-          >
-            <MessageSquare size={16} className={currentChatId === chat.id ? 'text-brand-light' : 'text-brand-gray'} />
-            <span className="truncate flex-1">{chat.title || 'New Chat'}</span>
-          </button>
-        ))}
+      <div className="flex-1 overflow-y-auto px-2 space-y-4 scrollbar-hide">
+        {/* Threads Section */}
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2 px-3 mb-1.5 opacity-30">
+            <Clock size={10} />
+            <span className="text-[9px] font-black uppercase tracking-[0.2em]">Threads</span>
+          </div>
+          
+          {chats.length === 0 && (
+            <div className="px-3 py-4 text-center text-[10px] opacity-20 italic">
+              No threads yet
+            </div>
+          )}
+
+          {chats.map(chat => (
+            <button
+              key={chat.id}
+              onClick={() => { onSelectChat(chat.id); onClose(); }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-left transition-all group ${
+                currentChatId === chat.id 
+                  ? 'bg-brand-bg text-brand-accent border border-brand-border/20' 
+                  : 'hover:bg-brand-bg/40 text-brand-muted hover:text-brand-accent'
+              }`}
+            >
+              <MessageSquare size={14} className={currentChatId === chat.id ? 'text-brand-accent' : 'text-brand-muted group-hover:text-brand-accent'} />
+              <span className="truncate flex-1 font-medium">{chat.title || 'New Thread'}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Artifacts Section */}
+        {uniqueArtifacts.length > 0 && (
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2 px-3 mb-1.5 opacity-30">
+              <Layout size={10} />
+              <span className="text-[9px] font-black uppercase tracking-[0.2em]">Artifacts</span>
+            </div>
+            
+            {uniqueArtifacts.map((artifact, idx) => (
+              <button
+                key={`${artifact.id}-${idx}`}
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent('open-artifact', { detail: artifact }));
+                  onClose();
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[11px] text-left transition-all hover:bg-brand-bg/40 text-brand-muted hover:text-brand-accent group"
+              >
+                <div className="text-brand-muted group-hover:text-brand-accent">
+                  {getArtifactIcon(artifact.type)}
+                </div>
+                <span className="truncate flex-1 font-medium">{artifact.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="p-4 border-t border-brand-border">
-        <button className="flex items-center gap-3 text-sm text-brand-gray hover:text-brand-light transition-colors w-full px-3 py-3 rounded-xl hover:bg-brand-dark">
-          <Settings size={18} />
-          Settings
+      <div className="p-3 border-t border-brand-border/20">
+        <button className="flex items-center gap-2.5 text-xs text-brand-muted hover:text-brand-accent transition-all w-full px-3 py-2.5 rounded-lg hover:bg-brand-bg/40 group">
+          <Settings size={14} className="group-hover:rotate-45 transition-transform duration-500" />
+          <span className="font-medium">Settings</span>
         </button>
       </div>
     </div>
@@ -65,12 +122,10 @@ export default function Sidebar({ chats, currentChatId, onSelectChat, onNewChat,
 
   return (
     <>
-      {/* Desktop Sidebar */}
       <div className="hidden md:flex h-full">
         {sidebarContent}
       </div>
 
-      {/* Mobile Sidebar Overlay */}
       <AnimatePresence>
         {isOpen && (
           <>
@@ -79,13 +134,13 @@ export default function Sidebar({ chats, currentChatId, onSelectChat, onNewChat,
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={onClose}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 md:hidden"
+              className="fixed inset-0 bg-brand-dark/80 backdrop-blur-md z-40 md:hidden"
             />
             <motion.div
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               className="fixed inset-y-0 left-0 z-50 md:hidden"
             >
               {sidebarContent}

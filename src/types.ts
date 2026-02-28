@@ -12,6 +12,9 @@ export type Artifact = {
   type: 'code' | 'image' | 'html' | 'markdown' | 'image_generating';
   title: string;
   content: string;
+  isPartial?: boolean;
+  filePath?: string;
+  version?: number;
 };
 
 export type Message = {
@@ -19,8 +22,9 @@ export type Message = {
   role: 'user' | 'model';
   text: string;
   attachments?: Attachment[];
-  artifact?: Artifact;
+  artifacts?: Artifact[];
   isStreaming?: boolean;
+  isError?: boolean;
 };
 
 export type Chat = {

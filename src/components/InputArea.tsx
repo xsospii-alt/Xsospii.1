@@ -116,46 +116,49 @@ export default function InputArea({ onSend, disabled }: InputAreaProps) {
   };
 
   return (
-    <div className="bg-brand-dark border-t border-brand-border p-3 md:p-4">
-      <div className="max-w-4xl mx-auto">
+    <div className="bg-brand-bg/80 backdrop-blur-xl border-t border-brand-border/20 p-3 md:p-6">
+      <div className="max-w-3xl mx-auto">
         {attachments.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-3 px-1">
             {attachments.map(att => (
-              <div key={att.id} className="relative group rounded-xl overflow-hidden border border-brand-border bg-brand-surface p-1 pr-8 flex items-center gap-2 max-w-[180px]">
+              <div key={att.id} className="relative group rounded-xl overflow-hidden border border-brand-border/30 bg-brand-surface p-1 pr-8 flex items-center gap-2.5 max-w-[180px] shadow-md">
                 {att.type === 'image' ? (
-                  <img src={att.url} alt="preview" className="w-10 h-10 object-cover rounded-lg" />
+                  <img src={att.url} alt="preview" className="w-9 h-9 object-cover rounded-lg" />
                 ) : (
-                  <div className="w-10 h-10 bg-brand-dark rounded-lg flex items-center justify-center">
-                    {att.type === 'audio' ? <Mic size={16} className="text-brand-gray" /> : <FileText size={16} className="text-brand-gray" />}
+                  <div className="w-9 h-9 bg-brand-bg rounded-lg flex items-center justify-center">
+                    {att.type === 'audio' ? <Mic size={14} className="text-brand-muted" /> : <FileText size={14} className="text-brand-muted" />}
                   </div>
                 )}
-                <span className="text-xs text-brand-light truncate font-medium">{att.name}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="text-[9px] font-black text-brand-accent truncate uppercase tracking-widest">{att.name}</div>
+                  <div className="text-[7px] font-bold text-brand-muted uppercase tracking-widest">{att.type}</div>
+                </div>
                 <button 
                   onClick={() => removeAttachment(att.id)}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 p-1.5 bg-brand-dark hover:bg-brand-border rounded-full text-brand-gray hover:text-red-400 transition-colors"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 bg-brand-bg hover:bg-brand-border rounded-full text-brand-muted hover:text-red-400 transition-all"
                 >
-                  <X size={14} />
+                  <X size={12} />
                 </button>
               </div>
             ))}
           </div>
         )}
 
-        <div className="relative flex items-end gap-1 md:gap-2 bg-brand-surface border border-brand-border rounded-3xl p-1.5 md:p-2 shadow-lg focus-within:border-brand-gray focus-within:ring-1 focus-within:ring-brand-gray/30 transition-all">
-          <div className="flex items-center gap-0.5 pb-1">
-            <label className="p-2.5 text-brand-gray hover:text-brand-light hover:bg-brand-dark rounded-2xl cursor-pointer transition-colors">
-              <Paperclip size={20} />
+        <div className="relative flex items-end gap-1.5 bg-brand-surface border border-brand-border/30 rounded-2xl p-1.5 md:p-2 shadow-xl focus-within:border-brand-accent/20 transition-all duration-300">
+          <div className="flex items-center gap-0.5 pb-0.5">
+            <label className="p-2.5 text-brand-muted hover:text-brand-accent hover:bg-brand-bg rounded-xl cursor-pointer transition-all active:scale-90">
+              <Paperclip size={18} />
               <input type="file" multiple className="hidden" onChange={handleFileChange} />
             </label>
             <button 
               onClick={toggleRecording}
-              className={`p-2.5 rounded-2xl transition-colors ${
+              className={`p-2.5 rounded-xl transition-all active:scale-90 ${
                 isRecording 
-                  ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30 animate-pulse' 
-                  : 'text-brand-gray hover:text-brand-light hover:bg-brand-dark'
+                  ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' 
+                  : 'text-brand-muted hover:text-brand-accent hover:bg-brand-bg'
               }`}
             >
-              {isRecording ? <Square size={20} className="fill-current" /> : <Mic size={20} />}
+              {isRecording ? <Square size={18} className="fill-current animate-pulse" /> : <Mic size={18} />}
             </button>
           </div>
 
@@ -164,8 +167,8 @@ export default function InputArea({ onSend, disabled }: InputAreaProps) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={isTranscribing ? "Transcribing..." : "Message Spark AI..."}
-            className="flex-1 max-h-48 min-h-[44px] bg-transparent border-none focus:ring-0 resize-none py-3 px-2 text-brand-light placeholder:text-brand-gray text-[16px]"
+            placeholder={isTranscribing ? "Synthesizing..." : "Type a message..."}
+            className="flex-1 max-h-40 min-h-[40px] bg-transparent border-none focus:ring-0 resize-none py-2.5 px-2 text-brand-accent placeholder:text-brand-muted/40 text-sm font-medium leading-relaxed"
             rows={1}
             disabled={disabled || isTranscribing}
           />
@@ -173,13 +176,15 @@ export default function InputArea({ onSend, disabled }: InputAreaProps) {
           <button
             onClick={handleSend}
             disabled={disabled || (!text.trim() && attachments.length === 0) || isTranscribing}
-            className="p-3 bg-brand-light text-brand-dark rounded-2xl hover:bg-gray-200 disabled:opacity-30 disabled:bg-brand-light transition-all mb-0.5 mr-0.5 shadow-sm active:scale-95"
+            className="p-3 bg-brand-accent text-brand-dark rounded-xl hover:opacity-90 active:scale-95 disabled:opacity-10 disabled:grayscale transition-all shadow-lg shadow-brand-accent/5 mb-0.5 mr-0.5"
           >
-            <Send size={18} />
+            <Send size={16} className="fill-current" />
           </button>
         </div>
-        <div className="text-center mt-2 text-[10px] text-brand-gray/60">
-          Spark AI can make mistakes. Consider verifying important information.
+        <div className="text-center mt-3 flex items-center justify-center gap-3 opacity-20">
+          <div className="h-[0.5px] w-6 bg-brand-border" />
+          <span className="text-[8px] font-black uppercase tracking-[0.2em]">Neural Engine</span>
+          <div className="h-[0.5px] w-6 bg-brand-border" />
         </div>
       </div>
     </div>
